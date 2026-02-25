@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: test_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d test_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      #XML_URL: "/work/data.xml"
+      XML_URL: "https://expro.ru/bitrix/catalog_export/export_Sai.xml"
+      DB_URL: "jdbc:postgresql://db:5432/test_db"
+      DB_USER: postgres
+      DB_PASS: postgres
+    volumes:
+      - ./:/work
+    stdin_open: true
+    tty: true
+
+  psql:
+    image: postgres:16
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: postgres
+    entrypoint: ["psql", "-h", "db", "-U", "postgres", "-d", "test_db"]
+    stdin_open: true
+    tty: true
+    profiles: ["tools"]
